@@ -1,0 +1,15 @@
+# Read about fixtures at https://api.rubyonrails.org/classes/ActiveRecord/FixtureSet.html
+
+one:
+  name: 健康检查
+  path: /api/v1/health
+  http_method: GET
+  description: 健康检查接口
+  enabled: true
+
+two:
+  name: 用户列表
+  path: /api/v1/users
+  http_method: POST
+  description: 用户接口
+  enabled: true

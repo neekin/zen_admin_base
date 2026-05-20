@@ -1,0 +1,17 @@
+# Read about fixtures at https://api.rubyonrails.org/classes/ActiveRecord/FixtureSet.html
+
+one:
+  name: Alice Admin
+  username: alice_admin
+  email: alice@example.com
+  password_digest: <%= BCrypt::Password.create("password123") %>
+  active: true
+  last_sign_in_at: 2026-05-20 09:52:43
+
+two:
+  name: Bob Viewer
+  username: bob_viewer
+  email: bob@example.com
+  password_digest: <%= BCrypt::Password.create("password123") %>
+  active: true
+  last_sign_in_at: 2026-05-20 09:52:43

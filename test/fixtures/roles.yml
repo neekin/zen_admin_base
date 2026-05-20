@@ -1,0 +1,11 @@
+# Read about fixtures at https://api.rubyonrails.org/classes/ActiveRecord/FixtureSet.html
+
+one:
+  name: 超级管理员
+  key: super_admin
+  description: 拥有全部权限
+
+two:
+  name: 观察员
+  key: readonly
+  description: 只读权限

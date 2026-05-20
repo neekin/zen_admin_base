@@ -1,0 +1,15 @@
+# Read about fixtures at https://api.rubyonrails.org/classes/ActiveRecord/FixtureSet.html
+
+one:
+  name: Users Read
+  key: users.read
+  resource: users
+  action: read
+  description: 允许查看用户
+
+two:
+  name: Users Update
+  key: users.update
+  resource: users
+  action: update
+  description: 允许更新用户
