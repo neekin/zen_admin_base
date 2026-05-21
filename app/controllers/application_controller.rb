@@ -23,8 +23,24 @@ class ApplicationController < ActionController::Base
   def authenticate_user!
     return if current_user&.active_for_authentication?
 
+    store_return_to_location
     reset_session
-    redirect_to login_path
+    session[:return_to] = @return_to_location if @return_to_location.present?
+
+    if request.headers["X-Inertia"].present?
+      response.set_header("X-Inertia-Location", login_path)
+      head :conflict
+    else
+      redirect_to login_path
+    end
+  end
+
+  def store_return_to_location
+    return unless request.get?
+    return if request.path == login_path
+    return unless request.format.html? || request.headers["X-Inertia"].present?
+
+    @return_to_location = request.fullpath
   end
 
   def share_inertia_props
@@ -33,6 +49,9 @@ class ApplicationController < ActionController::Base
         auth: {
           currentUser: current_user_payload,
           permissions: current_user&.permission_keys || []
+        },
+        admin: {
+          registeredResources: registered_admin_resources_payload
         },
         notifications: notification_payload,
         flash: {
@@ -66,6 +85,18 @@ class ApplicationController < ActionController::Base
       unreadCount: current_user.user_notifications.unread.count,
       recent: recent_notifications.map(&:payload)
     }
+  end
+
+  def registered_admin_resources_payload
+    Admin::ResourceRegistry.navigation_items.map do |entry|
+      {
+        key: entry.route_key,
+        label: entry.label,
+        href: "/admin/#{entry.path}",
+        permission: "#{entry.route_key}.read",
+        icon: entry.icon
+      }
+    end
   end
 
   def user_not_authorized

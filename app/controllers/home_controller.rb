@@ -1,7 +1,9 @@
 class HomeController < ApplicationController
   skip_before_action :authenticate_user!, only: :index
+  skip_before_action :share_inertia_props, only: :index
+
+  layout "public"
 
   def index
-    render inertia: "Home/Index"
   end
 end

@@ -11,6 +11,15 @@ class ApiEndpointsControllerTest < ActionDispatch::IntegrationTest
     assert_includes response.body, '"component":"Crud/Resource"'
     assert_includes response.body, '"basePath":"/admin/api-endpoints"'
     assert_includes response.body, '"editable":true'
+    assert_includes response.body, '"inlines":[{"key":"api_endpoint_tags_attributes"'
+    assert_includes response.body, '"association":"api_endpoint_tags"'
+    assert_includes response.body, '"key":"tag_id"'
+    assert_includes response.body, '"remoteSearch":true'
+    assert_includes response.body, '"path":"/admin/api-endpoints/relation-options/tag_id"'
+    assert_includes response.body, '"key":"mark_internal"'
+    assert_includes response.body, "核心"
+    assert_includes response.body, '"recycleBin":{"enabled":true'
+    assert_includes response.body, '"layout":{"type":"tabs"'
   end
 
   test "returns pagination, bulk and audit settings in page props" do
@@ -78,12 +87,82 @@ class ApiEndpointsControllerTest < ActionDispatch::IntegrationTest
     assert endpoint.reload.enabled?
   end
 
+  test "creates api endpoint with inline tag ids" do
+    post api_endpoints_path, params: {
+      api_endpoint: {
+        name: "订单详情",
+        path: "/api/v1/orders/:id",
+        http_method: "GET",
+        description: "订单详情接口",
+        enabled: true,
+        tag_ids: [ tags(:one).id, tags(:two).id ]
+      }
+    }
+
+    assert_redirected_to api_endpoints_path
+
+    endpoint = ApiEndpoint.find_by!(path: "/api/v1/orders/:id", http_method: "GET")
+    assert_equal [ tags(:one).id, tags(:two).id ].sort, endpoint.tag_ids.sort
+  end
+
+  test "creates api endpoint with inline formset records" do
+    post api_endpoints_path, params: {
+      api_endpoint: {
+        name: "支付通知",
+        path: "/api/v1/payments/callback",
+        http_method: "POST",
+        description: "支付回调接口",
+        enabled: true,
+        api_endpoint_tags_attributes: [
+          { tag_id: tags(:one).id },
+          { tag_id: tags(:two).id }
+        ]
+      }
+    }
+
+    assert_redirected_to api_endpoints_path
+
+    endpoint = ApiEndpoint.find_by!(path: "/api/v1/payments/callback", http_method: "POST")
+    assert_equal [ tags(:one).id, tags(:two).id ].sort, endpoint.tag_ids.sort
+  end
+
+  test "returns remote relation options for inline tag field" do
+    get "/admin/api-endpoints/relation-options/tag_id", params: { q: "核" }
+
+    assert_response :success
+    options = JSON.parse(response.body).fetch("options")
+
+    assert_includes options.map { |item| item.fetch("label") }, "核心"
+    refute_includes options.map { |item| item.fetch("label") }, "公开"
+  end
+
+  test "updates api endpoint inline formset records and removes missing rows" do
+    endpoint = api_endpoints(:two)
+    existing_join = api_endpoint_tags(:two)
+
+    patch api_endpoint_path(endpoint), params: {
+      api_endpoint: {
+        name: endpoint.name,
+        path: endpoint.path,
+        http_method: endpoint.http_method,
+        description: endpoint.description,
+        enabled: endpoint.enabled,
+        api_endpoint_tags_attributes: [
+          { id: existing_join.id, tag_id: tags(:one).id }
+        ]
+      }
+    }
+
+    assert_redirected_to api_endpoints_path
+    assert_equal [ tags(:one).id ], endpoint.reload.tag_ids
+  end
+
   test "exports filtered records as csv" do
     get export_api_endpoints_path, params: { q: "健康检查" }
 
     assert_response :success
     assert_includes response.headers["Content-Type"], "text/csv"
-    assert_includes response.body, "ID,名称,路径,HTTP 方法,启用,描述,创建时间"
+    assert_includes response.body, "ID,名称,路径,HTTP 方法,标签,启用,描述,创建时间"
     assert_includes response.body, "健康检查"
     refute_includes response.body, "用户列表"
   end
@@ -108,6 +187,24 @@ class ApiEndpointsControllerTest < ActionDispatch::IntegrationTest
     logs = AdminAuditLog.where(action: "update", auditable_type: "ApiEndpoint", auditable_id: [ endpoint_one.id, endpoint_two.id ])
     assert_equal 2, logs.count
     assert logs.all? { |item| item.metadata["bulkAction"] == "disable" }
+  end
+
+  test "custom admin action marks selected api endpoints as internal and writes audit logs" do
+    endpoint = api_endpoints(:one)
+
+    post bulk_api_endpoints_path, params: {
+      action_key: "mark_internal",
+      ids: [ endpoint.id ]
+    }
+
+    assert_redirected_to api_endpoints_path
+    assert endpoint.reload.tags.exists?(key: "internal")
+
+    log = AdminAuditLog.where(action: "admin_action.mark_internal", auditable_type: "ApiEndpoint", auditable_id: endpoint.id).last
+    assert_not_nil log
+    assert_equal "mark_internal", log.metadata["adminAction"]
+    assert log.metadata["snapshotBefore"].present?
+    assert log.metadata["snapshotAfter"].present?
   end
 
   test "create update destroy all write audit logs" do
@@ -141,11 +238,73 @@ class ApiEndpointsControllerTest < ActionDispatch::IntegrationTest
 
       delete api_endpoint_path(created)
       assert_redirected_to api_endpoints_path
+      assert created.reload.deleted_at.present?
     end
 
     assert_equal 1, AdminAuditLog.where(action: "create", auditable_type: "ApiEndpoint", auditable_id: endpoint_id).count
     assert_equal 1, AdminAuditLog.where(action: "update", auditable_type: "ApiEndpoint", auditable_id: endpoint_id).count
     assert_equal 1, AdminAuditLog.where(action: "destroy", auditable_type: "ApiEndpoint", auditable_id: endpoint_id).count
+  end
+
+  test "bulk restore and purge from recycle bin" do
+    endpoint = api_endpoints(:one)
+    delete api_endpoint_path(endpoint)
+    assert endpoint.reload.deleted_at.present?
+
+    post bulk_api_endpoints_path, params: {
+      trash: 1,
+      action_key: "restore",
+      ids: [ endpoint.id ]
+    }
+
+    assert_redirected_to api_endpoints_path
+    assert_nil endpoint.reload.deleted_at
+
+    delete api_endpoint_path(endpoint)
+    assert endpoint.reload.deleted_at.present?
+
+    post bulk_api_endpoints_path, params: {
+      trash: 1,
+      action_key: "purge",
+      ids: [ endpoint.id ]
+    }
+
+    assert_redirected_to api_endpoints_path
+    assert_not ApiEndpoint.exists?(endpoint.id)
+  end
+
+  test "restores an api endpoint from audit history including inline formset" do
+    endpoint = api_endpoints(:two)
+    original_name = endpoint.name
+    original_tag_ids = endpoint.tag_ids.sort
+    existing_join = api_endpoint_tags(:two)
+
+    patch api_endpoint_path(endpoint), params: {
+      api_endpoint: {
+        name: "用户列表-错误修改",
+        path: endpoint.path,
+        http_method: endpoint.http_method,
+        description: endpoint.description,
+        enabled: endpoint.enabled,
+        api_endpoint_tags_attributes: [
+          { id: existing_join.id, tag_id: tags(:one).id }
+        ]
+      }
+    }
+    assert_redirected_to api_endpoints_path
+
+    endpoint.reload
+    assert_equal "用户列表-错误修改", endpoint.name
+    assert_equal [ tags(:one).id ], endpoint.tag_ids
+
+    audit_log = AdminAuditLog.where(action: "update", auditable_type: "ApiEndpoint", auditable_id: endpoint.id).last
+    post restore_audit_log_api_endpoints_path(audit_log)
+
+    assert_redirected_to api_endpoints_path
+    endpoint.reload
+    assert_equal original_name, endpoint.name
+    assert_equal original_tag_ids, endpoint.tag_ids.sort
+    assert_equal 1, AdminAuditLog.where(action: "rollback", auditable_type: "ApiEndpoint", auditable_id: endpoint.id).count
   end
 
   private

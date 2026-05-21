@@ -11,7 +11,9 @@ class RolesControllerTest < ActionDispatch::IntegrationTest
     assert_includes response.body, '"component":"Crud/Resource"'
     assert_includes response.body, '"basePath":"/admin/roles"'
     assert_includes response.body, '"key":"permission_ids"'
-    assert_includes response.body, '"type":"inline"'
+    assert_includes response.body, '"type":"permission_matrix"'
+    assert_includes response.body, '"permissionMatrix"'
+    assert_includes response.body, '"actions":["read","create","update","destroy"'
     assert_includes response.body, '"editable":true'
   end
 

@@ -1,4 +1,9 @@
-import { ApiOutlined, KeyOutlined, SafetyCertificateOutlined, TeamOutlined } from '@ant-design/icons'
+import {
+  ApiOutlined,
+  KeyOutlined,
+  SafetyCertificateOutlined,
+  TeamOutlined,
+} from '@ant-design/icons'
 import { Head, Link } from '@inertiajs/react'
 import { Button, Space, Table, Tag, Typography } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
@@ -41,12 +46,12 @@ type DashboardProps = {
 }
 
 const metricItems = [
-  ['用户总数', 'users', <TeamOutlined />],
-  ['启用用户', 'activeUsers', <TeamOutlined />],
-  ['角色', 'roles', <SafetyCertificateOutlined />],
-  ['权限', 'permissions', <KeyOutlined />],
-  ['API 配置', 'apiEndpoints', <ApiOutlined />],
-  ['启用 API', 'enabledApiEndpoints', <ApiOutlined />],
+  ['用户总数', 'users', TeamOutlined],
+  ['启用用户', 'activeUsers', TeamOutlined],
+  ['角色', 'roles', SafetyCertificateOutlined],
+  ['权限', 'permissions', KeyOutlined],
+  ['API 配置', 'apiEndpoints', ApiOutlined],
+  ['启用 API', 'enabledApiEndpoints', ApiOutlined],
 ] as const
 
 const DashboardIndex: PageWithLayout<DashboardProps> = ({ metrics, recentUsers, apiEndpoints }) => {
@@ -91,13 +96,21 @@ const DashboardIndex: PageWithLayout<DashboardProps> = ({ metrics, recentUsers, 
   return (
     <div className="page-stack">
       <Head title="工作台" />
+      <section className="dashboard-hero">
+        <Typography.Title level={1}>欢迎回来，Admin</Typography.Title>
+        <Typography.Paragraph>这是您系统的管理概览</Typography.Paragraph>
+      </section>
+
       <section className="metrics-grid">
-        {metricItems.map(([label, key, icon]) => (
+        {metricItems.map(([label, key, Icon]) => (
           <div className="metric-tile" key={key}>
-            <Space align="center">
-              {icon}
-              <span className="metric-label">{label}</span>
-            </Space>
+            <span className="metric-ornament">
+              <Icon />
+            </span>
+            <span className="metric-corner">
+              <Icon />
+            </span>
+            <span className="metric-label">{label}</span>
             <div className="metric-value">{metrics[key]}</div>
           </div>
         ))}
@@ -106,7 +119,10 @@ const DashboardIndex: PageWithLayout<DashboardProps> = ({ metrics, recentUsers, 
       <section className="split-grid">
         <div className="admin-panel">
           <div className="admin-panel-header">
-            <Typography.Text className="admin-panel-title">最近用户</Typography.Text>
+            <div className="admin-panel-header-main">
+              <TeamOutlined />
+              <Typography.Text className="admin-panel-title">最近用户</Typography.Text>
+            </div>
             <Link href="/admin/users">
               <Button type="link">管理用户</Button>
             </Link>
@@ -116,7 +132,10 @@ const DashboardIndex: PageWithLayout<DashboardProps> = ({ metrics, recentUsers, 
 
         <div className="admin-panel">
           <div className="admin-panel-header">
-            <Typography.Text className="admin-panel-title">API 配置</Typography.Text>
+            <div className="admin-panel-header-main">
+              <ApiOutlined />
+              <Typography.Text className="admin-panel-title">API 配置</Typography.Text>
+            </div>
             <Link href="/admin/api-endpoints">
               <Button type="link">配置 API</Button>
             </Link>

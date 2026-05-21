@@ -6,6 +6,7 @@ class User < ApplicationRecord
   has_many :permissions, -> { distinct }, through: :roles
   has_many :auth_identities, dependent: :destroy
   has_many :user_notifications, dependent: :destroy
+  has_many :api_refresh_tokens, dependent: :destroy
 
   before_validation :normalize_email
   before_validation :normalize_username

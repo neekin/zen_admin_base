@@ -68,3 +68,5 @@ gem "pundit", "~> 2.5"
 gem "bcrypt", "~> 3.1"
 
 gem "vite_rails", "~> 3.11"
+
+gem "csv", "~> 3.3"

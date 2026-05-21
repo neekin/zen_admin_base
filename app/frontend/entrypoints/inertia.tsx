@@ -23,6 +23,10 @@ function RootProviders({ children }: { children: ReactNode }) {
     window.localStorage.setItem(THEME_STORAGE_KEY, themeName)
   }, [themeName])
 
+  useEffect(() => {
+    document.documentElement.setAttribute('data-admin-theme', themeName)
+  }, [themeName])
+
   return (
     <ThemeContext.Provider value={{ themeName, setThemeName }}>
       <ConfigProvider locale={zhCN} theme={themeConfig}>

@@ -7,8 +7,8 @@ import {
 import { router, usePage } from '@inertiajs/react'
 import { App, Avatar, Badge, Button, Dropdown, Empty, Layout, Segmented, Space, Typography } from 'antd'
 import type { MenuProps } from 'antd'
-import { ReactNode, useEffect, useState } from 'react'
-import type { AdminNavigationItem } from '../config/adminNavigation'
+import { ReactNode, useEffect, useMemo, useState } from 'react'
+import { buildAdminNavigation, type AdminNavigationItem } from '../config/adminNavigation'
 import { usePermissions } from '../hooks/usePermissions'
 import { themeLabels, themeNames, type ThemeName } from '../theme/antdTheme'
 import { useAdminTheme } from '../theme/themeContext'
@@ -39,7 +39,7 @@ function formatTime(iso?: string) {
   return new Date(iso).toLocaleString()
 }
 
-export default function AdminLayout({ title: _title, children, navigationItems }: AdminLayoutProps) {
+export default function AdminLayout({ title, children, navigationItems }: AdminLayoutProps) {
   const { props } = usePage() as unknown as { props: SharedProps }
   const { message, notification } = App.useApp()
   const { can, currentUser } = usePermissions()
@@ -47,6 +47,10 @@ export default function AdminLayout({ title: _title, children, navigationItems }
   const [collapsed, setCollapsed] = useState(false)
   const [notifications, setNotifications] = useState<RealtimeNotification[]>(props.notifications.recent || [])
   const [unreadCount, setUnreadCount] = useState(props.notifications.unreadCount || 0)
+  const resolvedNavigation = useMemo(
+    () => navigationItems || buildAdminNavigation(props.admin?.registeredResources || []),
+    [navigationItems, props.admin?.registeredResources],
+  )
 
   useEffect(() => {
     if (props.flash.notice) message.success(props.flash.notice)
@@ -187,18 +191,27 @@ export default function AdminLayout({ title: _title, children, navigationItems }
     </div>
   )
 
+  const breadcrumbTail = title === '工作台' ? '概览' : title
+
   return (
     <Layout className="admin-shell">
       <AdminSidebar
         can={can}
         collapsed={collapsed}
-        items={navigationItems}
+        items={resolvedNavigation}
         onCollapse={setCollapsed}
       />
 
-      <Layout>
+      <Layout className="admin-main">
         <Header className="admin-header">
-          <Space size={12}>
+          <div className="admin-header-left">
+            <Typography.Text className="admin-breadcrumb">
+              工作台
+              <span className="admin-breadcrumb-sep">&gt;</span>
+              {breadcrumbTail}
+            </Typography.Text>
+          </div>
+          <Space className="admin-header-right" size={14}>
             <Segmented
               className="theme-switcher"
               options={themeNames.map((name) => ({ label: themeLabels[name], value: name }))}

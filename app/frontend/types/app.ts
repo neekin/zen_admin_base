@@ -18,10 +18,21 @@ export type RealtimeNotification = {
   createdAt: string
 }
 
+export type RegisteredAdminResource = {
+  key: string
+  label: string
+  href: string
+  permission: string
+  icon?: string
+}
+
 export type SharedProps = {
   auth: {
     currentUser: CurrentUser | null
     permissions: string[]
+  }
+  admin: {
+    registeredResources: RegisteredAdminResource[]
   }
   notifications: {
     unreadCount: number

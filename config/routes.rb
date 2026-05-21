@@ -1,7 +1,11 @@
 Rails.application.routes.draw do
+  Admin::ResourceRegistry.load_default!
+  Api::ResourceRegistry.load_default!
+
   mount ActionCable.server => "/cable"
 
   root "home#index"
+  get "/docs", to: "guides#index", as: :guides
 
   scope "/admin" do
     get "/", to: "dashboard#index", as: :admin_root
@@ -11,35 +15,49 @@ Rails.application.routes.draw do
     delete "session", to: "sessions#destroy"
 
     resources :users, only: %i[index create update destroy]
-    resources :roles, only: %i[index create update destroy] do
-      collection do
-        post :bulk
-        get :audit_logs
-        get :export
+
+    Admin::ResourceRegistry.all.each do |entry|
+      defaults admin_resource_key: entry.route_key do
+        resources entry.route_key.to_sym, only: %i[index create update destroy], controller: "admin_resources", path: entry.path do
+          member do
+            post :restore
+            delete :purge
+          end
+
+          collection do
+            post :bulk
+            get :audit_logs
+            get :export
+            post :import
+            get "relation-options/:field", action: :relation_options, as: :relation_options
+            post "audit-logs/:audit_log_id/restore", action: :restore_audit_log, as: :restore_audit_log
+          end
+        end
       end
     end
-    resources :permissions, only: %i[index create update destroy] do
-      collection do
-        post :bulk
-        get :audit_logs
-        get :export
-      end
-    end
-    resources :api_endpoints, only: %i[index create update destroy], path: "api-endpoints" do
-      collection do
-        post :bulk
-        get :audit_logs
-        get :export
-      end
-    end
+
     patch "notifications/mark-all-read", to: "notifications#mark_all_read"
   end
 
   namespace :api do
+    get "docs", to: "docs#swagger", as: :docs
+    get "docs/openapi.json", to: "docs#openapi", as: :docs_openapi
+
     namespace :v1 do
       get "health", to: "health#show"
-      resources :users, only: %i[index]
+      post "auth/login", to: "auth#create", as: :auth_login
+      post "auth/refresh", to: "auth#refresh", as: :auth_refresh
+      delete "auth/logout", to: "auth#destroy", as: :auth_logout
+      get "auth/me", to: "auth#show", as: :auth_me
+
+      Api::ResourceRegistry.for_version(:v1).each do |entry|
+        defaults api_version: "v1", api_resource_key: entry.route_key do
+          resources entry.route_key.to_sym, only: entry.only, controller: "/api/resources", path: entry.path
+        end
+      end
     end
+
+    match "*path", to: "errors#not_found", via: :all
   end
 
   match "/400", to: "errors#show", via: :all, defaults: { code: 400 }

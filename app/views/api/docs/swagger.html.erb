@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Zen Admin API Docs</title>
+    <link rel="stylesheet" href="https://unpkg.com/swagger-ui-dist@5/swagger-ui.css">
+    <style>
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        background: #f5f8fc;
+        color: #13243a;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      }
+
+      .docs-topbar {
+        max-width: 1280px;
+        margin: 0 auto;
+        padding: 20px 16px 6px;
+      }
+
+      .docs-card {
+        border: 1px solid #d9e4f2;
+        border-radius: 12px;
+        background: #fff;
+        padding: 14px;
+        box-shadow: 0 12px 28px rgba(19, 36, 58, 0.08);
+      }
+
+      .docs-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-bottom: 10px;
+      }
+
+      .docs-head strong {
+        font-size: 16px;
+      }
+
+      .docs-meta {
+        color: #5f6f84;
+        font-size: 13px;
+      }
+
+      .docs-token-wrap {
+        display: grid;
+        gap: 8px;
+      }
+
+      .docs-token {
+        width: auto;
+        min-height: 78px;
+        border: 1px solid #d9e4f2;
+        border-radius: 10px;
+        padding: 10px 12px;
+        font-size: 12px;
+        line-height: 1.6;
+        font-family: "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+        color: #1d2939;
+        background: #f8fbff;
+        resize: vertical;
+      }
+
+      .docs-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+
+      .docs-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 34px;
+        border-radius: 9px;
+        border: 1px solid #d9e4f2;
+        background: #fff;
+        color: #13243a;
+        font-size: 13px;
+        font-weight: 700;
+        padding: 0 12px;
+        cursor: pointer;
+      }
+
+      .docs-btn-primary {
+        color: #fff;
+        border-color: #0094ff;
+        background: #0094ff;
+      }
+
+      .docs-tip {
+        color: #5f6f84;
+        font-size: 13px;
+        line-height: 1.55;
+      }
+
+      #swagger-ui {
+        max-width: 1280px;
+        margin: 0 auto;
+        padding: 16px;
+      }
+
+      @media (max-width: 880px) {
+        .docs-topbar {
+          padding-top: 14px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="docs-topbar">
+      <div class="docs-card">
+        <div class="docs-head">
+          <strong>API 调试凭证（自动生成）</strong>
+          <span class="docs-meta"><%= current_user.email %> · 过期时间 <%= @docs_token_expires_at.strftime("%Y-%m-%d %H:%M:%S %Z") %></span>
+        </div>
+        <div class="docs-token-wrap">
+          <textarea id="docs-jwt-token" class="docs-token" readonly><%= @docs_token %></textarea>
+          <div class="docs-actions">
+            <button id="copy-docs-jwt" type="button" class="docs-btn">复制 JWT</button>
+            <button id="copy-docs-auth" type="button" class="docs-btn docs-btn-primary">复制 Authorization 头</button>
+          </div>
+          <div class="docs-tip">页面会自动把 JWT 注入 Swagger 的 <code>bearerAuth</code>，可直接调用受保护接口。</div>
+        </div>
+      </div>
+    </div>
+    <div id="swagger-ui"></div>
+    <script src="https://unpkg.com/swagger-ui-dist@5/swagger-ui-bundle.js"></script>
+    <script>
+      const docsJwtToken = "<%= j @docs_token %>";
+      const docsJwtTextarea = document.getElementById("docs-jwt-token");
+
+      function writeClipboard(text, button, okText) {
+        if (!navigator.clipboard || !button) return;
+        navigator.clipboard.writeText(text).then(function () {
+          const originalText = button.textContent;
+          button.textContent = okText;
+          setTimeout(function () {
+            button.textContent = originalText;
+          }, 1200);
+        });
+      }
+
+      const copyJwtButton = document.getElementById("copy-docs-jwt");
+      const copyAuthButton = document.getElementById("copy-docs-auth");
+
+      if (copyJwtButton) {
+        copyJwtButton.addEventListener("click", function () {
+          writeClipboard(docsJwtToken, copyJwtButton, "已复制 JWT");
+        });
+      }
+
+      if (copyAuthButton) {
+        copyAuthButton.addEventListener("click", function () {
+          writeClipboard("Bearer " + docsJwtToken, copyAuthButton, "已复制 Header");
+        });
+      }
+
+      if (docsJwtTextarea) {
+        docsJwtTextarea.addEventListener("focus", function () {
+          docsJwtTextarea.select();
+        });
+      }
+
+      window.ui = SwaggerUIBundle({
+        url: "<%= @openapi_url %>",
+        dom_id: '#swagger-ui',
+        deepLinking: true,
+        presets: [SwaggerUIBundle.presets.apis],
+        layout: "BaseLayout",
+        onComplete: function() {
+          if (window.ui && docsJwtToken) {
+            window.ui.preauthorizeApiKey("bearerAuth", docsJwtToken);
+          }
+        }
+      });
+    </script>
+  </body>
+</html>

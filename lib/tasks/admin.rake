@@ -1,11 +1,14 @@
 require "io/console"
+require "fileutils"
 
 module AdminTaskScript
-  PERMISSION_SPECS = {
-    users: %i[read create update destroy],
-    roles: %i[read create update destroy],
-    permissions: %i[read create update destroy],
-    api_endpoints: %i[read create update destroy]
+  DEFAULT_PERMISSION_ACTIONS = %i[read create update destroy].freeze
+  BASE_PERMISSION_SPECS = {
+    users: DEFAULT_PERMISSION_ACTIONS,
+    roles: DEFAULT_PERMISSION_ACTIONS,
+    permissions: DEFAULT_PERMISSION_ACTIONS,
+    tags: DEFAULT_PERMISSION_ACTIONS,
+    api_endpoints: DEFAULT_PERMISSION_ACTIONS
   }.freeze
 
   ROLE_SPECS = [
@@ -18,7 +21,7 @@ module AdminTaskScript
     {
       key: "admin",
       name: "管理员",
-      description: "拥有用户、角色、权限和 API 配置管理权限。",
+      description: "拥有用户、角色、权限、标签和 API 配置管理权限。",
       allowed_actions: nil
     },
     {
@@ -35,16 +38,27 @@ module AdminTaskScript
       path: "/api/v1/health",
       http_method: "GET",
       description: "公开健康检查接口，用于部署和监控。",
-      enabled: true
+      enabled: true,
+      tags: %w[public monitoring]
     },
     {
       name: "用户列表",
       path: "/api/v1/users",
       http_method: "GET",
       description: "示例 API 控制器，返回启用用户列表。",
-      enabled: true
+      enabled: true,
+      tags: %w[core internal]
     }
   ].freeze
+
+  TAG_SPECS = [
+    { key: "core", name: "核心", color: "#0094ff", description: "核心业务接口" },
+    { key: "public", name: "公开", color: "#52c41a", description: "可公开访问或公开文档接口" },
+    { key: "internal", name: "内部", color: "#fa8c16", description: "仅内部系统调用接口" },
+    { key: "monitoring", name: "监控", color: "#722ed1", description: "监控、巡检、健康检查接口" }
+  ].freeze
+  RESOURCE_REGISTRATION_HEADER = "# 类似 Django admin.py：在这里注册模型即可自动生成后台 CRUD 路由和入口".freeze
+  DEFAULT_RESOURCE_ICON = "AppstoreOutlined".freeze
 
   module_function
 
@@ -88,12 +102,84 @@ module AdminTaskScript
     end
   end
 
-  def ensure_permissions!(stdout: $stdout)
+  def resolve_resource_registration_inputs(args:, env: ENV)
+    model_name = args[:model].presence || env["ADMIN_RESOURCE_MODEL"].presence
+    raise ArgumentError, "缺少模型名，请通过 model 参数或 ADMIN_RESOURCE_MODEL 提供。" if model_name.blank?
+
+    priority_value = args[:priority].presence || env["ADMIN_RESOURCE_PRIORITY"].presence
+    navigation_value = args[:navigation].presence || env["ADMIN_RESOURCE_NAVIGATION"].presence
+
+    {
+      model_name: model_name,
+      label: args[:label].presence || env["ADMIN_RESOURCE_LABEL"].presence,
+      icon: args[:icon].presence || env["ADMIN_RESOURCE_ICON"].presence,
+      path: args[:path].presence || env["ADMIN_RESOURCE_PATH"].presence,
+      priority: parse_resource_priority(priority_value),
+      navigation: navigation_value.blank? ? true : cast_bool(navigation_value)
+    }
+  end
+
+  def register_admin_resource!(model_name:, label: nil, icon: nil, path: nil, priority: nil, navigation: true,
+    registration_file: Rails.root.join("app/admin/resources.rb"), stdout: $stdout)
+    model = resolve_model(model_name)
+    raise ArgumentError, "模型不存在：#{model_name}" if model.nil?
+    raise ArgumentError, "模型必须继承 ApplicationRecord：#{model_name}" unless model <= ApplicationRecord
+    raise ArgumentError, "抽象模型不能注册：#{model_name}" if model.abstract_class?
+
+    Admin::ResourceRegistry.load_default!(registration_file: registration_file)
+
+    route_key = model.model_name.route_key
+    existing = Admin::ResourceRegistry.fetch(route_key)
+    if existing
+      stdout.puts("资源已注册：#{model.name} -> /admin/#{existing.path}（跳过写入）")
+      ensure_resource_permissions_if_available!(resource_key: route_key, stdout: stdout)
+      return { status: :exists, model: model, entry: existing }
+    end
+
+    resolved_label = label.to_s.strip.presence || model.model_name.human(count: 2)
+    resolved_icon = icon.to_s.strip.presence || DEFAULT_RESOURCE_ICON
+    resolved_path = path.to_s.strip.presence
+    resolved_route_path = resolved_path || route_key.dasherize
+    resolved_priority = priority || next_resource_priority
+    resolved_navigation = cast_bool(navigation)
+    conflicted = Admin::ResourceRegistry.all.find { |item| item.path == resolved_route_path }
+    raise ArgumentError, "路径已被 #{conflicted.model.name} 占用：#{resolved_route_path}" if conflicted
+
+    block = build_resource_registration_block(
+      model_name: model.name,
+      label: resolved_label,
+      icon: resolved_icon,
+      path: resolved_path,
+      priority: resolved_priority,
+      navigation: resolved_navigation
+    )
+    append_resource_registration_block!(block: block, registration_file: registration_file)
+
+    Admin::ResourceRegistry.load_default!(registration_file: registration_file)
+    created = Admin::ResourceRegistry.fetch(route_key)
+    stdout.puts("已注册后台资源：#{model.name} -> /admin/#{created.path}")
+    ensure_resource_permissions_if_available!(resource_key: route_key, stdout: stdout)
+
+    { status: :created, model: model, entry: created }
+  end
+
+  def permission_specs(registration_file: Rails.root.join("app/admin/resources.rb"))
+    Admin::ResourceRegistry.load_default!(registration_file: registration_file)
+    registered_specs = Admin::ResourceRegistry.all.to_h do |entry|
+      [ entry.route_key.to_sym, DEFAULT_PERMISSION_ACTIONS ]
+    end
+
+    BASE_PERMISSION_SPECS.merge(registered_specs)
+  rescue StandardError
+    BASE_PERMISSION_SPECS
+  end
+
+  def ensure_permissions!(permission_specs: self.permission_specs, stdout: $stdout)
     created = 0
     updated = 0
     permissions = []
 
-    PERMISSION_SPECS.each do |resource, actions|
+    permission_specs.each do |resource, actions|
       actions.each do |action|
         permission = Permission.find_or_initialize_by(resource: resource.to_s, action: action.to_s)
         is_new_record = permission.new_record?
@@ -113,6 +199,44 @@ module AdminTaskScript
 
     stdout.puts("权限初始化完成：总计 #{permissions.size}，新增 #{created}，更新 #{updated}")
     permissions
+  end
+
+  def ensure_resource_permissions_if_available!(resource_key:, stdout: $stdout)
+    return [] unless table_available?("Permission")
+
+    permissions = ensure_permissions!(
+      permission_specs: { resource_key.to_sym => DEFAULT_PERMISSION_ACTIONS },
+      stdout: stdout
+    )
+    sync_builtin_roles_for_permissions!(permissions: permissions, stdout: stdout)
+    permissions
+  end
+
+  def sync_builtin_roles_for_permissions!(permissions:, stdout: $stdout)
+    return unless table_available?("Role")
+
+    roles = Role.where(key: ROLE_SPECS.map { |role| role.fetch(:key) }).index_by(&:key)
+    return if roles.empty?
+
+    ROLE_SPECS.each do |role_spec|
+      role = roles[role_spec.fetch(:key)]
+      next unless role
+
+      allowed_actions = role_spec[:allowed_actions]
+      role_permissions = allowed_actions.nil? ? permissions : permissions.select { |permission| allowed_actions.include?(permission.action) }
+      next if role_permissions.empty?
+
+      role.permission_ids = (role.permission_ids + role_permissions.map(&:id)).uniq
+    end
+
+    stdout.puts("已同步内置角色权限。")
+  end
+
+  def table_available?(model_name)
+    model = model_name.safe_constantize
+    model&.table_exists?
+  rescue StandardError
+    false
   end
 
   def ensure_roles!(permissions:, stdout: $stdout)
@@ -139,7 +263,32 @@ module AdminTaskScript
     stdout.puts("角色初始化完成：总计 #{ROLE_SPECS.size}，新增 #{created}，更新 #{updated}")
   end
 
-  def ensure_api_endpoints!(stdout: $stdout)
+  def ensure_tags!(stdout: $stdout)
+    created = 0
+    updated = 0
+    tags = []
+
+    TAG_SPECS.each do |tag_spec|
+      tag = Tag.find_or_initialize_by(key: tag_spec.fetch(:key))
+      is_new_record = tag.new_record?
+
+      tag.name = tag_spec.fetch(:name)
+      tag.color = tag_spec.fetch(:color)
+      tag.description = tag_spec.fetch(:description)
+
+      changed = tag.changed?
+      tag.save! if is_new_record || changed
+
+      created += 1 if is_new_record
+      updated += 1 if !is_new_record && changed
+      tags << tag
+    end
+
+    stdout.puts("标签初始化完成：总计 #{TAG_SPECS.size}，新增 #{created}，更新 #{updated}")
+    tags
+  end
+
+  def ensure_api_endpoints!(tags_by_key: {}, stdout: $stdout)
     created = 0
     updated = 0
 
@@ -159,6 +308,9 @@ module AdminTaskScript
 
       created += 1 if is_new_record
       updated += 1 if !is_new_record && changed
+
+      tag_ids = Array(endpoint_spec[:tags]).filter_map { |key| tags_by_key[key]&.id }
+      endpoint.tag_ids = tag_ids if tag_ids.any?
     end
 
     stdout.puts("API 配置初始化完成：总计 #{API_ENDPOINT_SPECS.size}，新增 #{created}，更新 #{updated}")
@@ -167,7 +319,8 @@ module AdminTaskScript
   def ensure_initial_data!(stdout: $stdout)
     permissions = ensure_permissions!(stdout: stdout)
     ensure_roles!(permissions: permissions, stdout: stdout)
-    ensure_api_endpoints!(stdout: stdout)
+    tags = ensure_tags!(stdout: stdout)
+    ensure_api_endpoints!(tags_by_key: tags.index_by(&:key), stdout: stdout)
   end
 
   def ensure_super_admin!(email:, username:, password:, name:, set_password: true, stdout: $stdout)
@@ -239,6 +392,58 @@ module AdminTaskScript
 
     { email: email, username: username, name: name, password: password, update_password: update_password }
   end
+
+  def parse_resource_priority(value)
+    return nil if value.blank?
+
+    Integer(value, 10)
+  rescue ArgumentError, TypeError
+    raise ArgumentError, "priority 必须是整数，当前值：#{value.inspect}"
+  end
+
+  def next_resource_priority
+    ((Admin::ResourceRegistry.all.map(&:priority).max || 0) + 10).to_i
+  end
+
+  def resolve_model(model_name)
+    return model_name if model_name.is_a?(Class)
+
+    model_name.to_s.safe_constantize
+  end
+
+  def build_resource_registration_block(model_name:, label:, icon:, path:, priority:, navigation:)
+    options = []
+    options << %(path: #{path.inspect}) if path.present?
+    options << %(label: #{label.inspect})
+    options << %(icon: #{icon.inspect})
+    options << %(priority: #{priority})
+    options << "navigation: false" unless navigation
+
+    lines = [
+      "Admin::ResourceRegistry.register(",
+      "  #{model_name},"
+    ]
+    options.each_with_index do |option, index|
+      suffix = index == options.size - 1 ? "" : ","
+      lines << "  #{option}#{suffix}"
+    end
+    lines << ")"
+    lines.join("\n")
+  end
+
+  def append_resource_registration_block!(block:, registration_file:)
+    FileUtils.mkdir_p(File.dirname(registration_file.to_s))
+
+    content = File.exist?(registration_file) ? File.read(registration_file) : ""
+    next_content =
+      if content.strip.empty?
+        "#{RESOURCE_REGISTRATION_HEADER}\n#{block}\n"
+      else
+        "#{content.rstrip}\n\n#{block}\n"
+      end
+
+    File.write(registration_file, next_content)
+  end
 end
 
 namespace :admin do
@@ -248,7 +453,7 @@ namespace :admin do
       可用命令（类似 Django manage 命令）：
 
       1) bin/rails admin:init_data
-         仅初始化角色/权限/API 配置，不创建管理员。
+         仅初始化角色/权限/标签/API 配置，不创建管理员。
 
       2) bin/rails "admin:create_super_admin[email,password,name,username]"
          创建或更新超级管理员。
@@ -258,6 +463,11 @@ namespace :admin do
       3) bin/rails "admin:bootstrap[email,password,name,username]"
          一次性执行初始化数据 + 创建管理员（推荐首次部署使用）。
 
+      4) bin/rails "admin:register[model,label,icon,path,priority,navigation]"
+         向 app/admin/resources.rb 追加资源注册，自动生成后台入口与 CRUD 路由。
+         同步创建 read/create/update/destroy 权限，并追加到内置角色。
+         例子：bin/rails "admin:register[Product,商品,AppstoreOutlined]"
+
       常用环境变量：
       - ADMIN_EMAIL=admin@example.com
       - ADMIN_PASSWORD='StrongPassword123!'
@@ -265,15 +475,23 @@ namespace :admin do
       - ADMIN_USERNAME='admin'
       - ADMIN_NON_INTERACTIVE=true         # 禁止交互输入，缺字段时报错退出
       - ADMIN_UPDATE_PASSWORD=true         # 对已存在管理员强制重置密码
+      - ADMIN_RESOURCE_MODEL=Product        # admin:register 模型名（必填）
+      - ADMIN_RESOURCE_LABEL='商品'
+      - ADMIN_RESOURCE_ICON='AppstoreOutlined'
+      - ADMIN_RESOURCE_PATH='products'
+      - ADMIN_RESOURCE_PRIORITY=80
+      - ADMIN_RESOURCE_NAVIGATION=true
 
       示例：
       - ADMIN_EMAIL=admin@example.com ADMIN_PASSWORD='StrongPassword123!' bin/rails admin:bootstrap
       - ADMIN_EMAIL=admin@example.com ADMIN_PASSWORD='NewPassword123!' ADMIN_UPDATE_PASSWORD=true bin/rails admin:create_super_admin
       - bin/rails "admin:create_super_admin[admin@example.com,StrongPassword123!,Admin,admin]"
+      - bin/rails "admin:register[Product,商品,AppstoreOutlined]"
+      - ADMIN_RESOURCE_MODEL=Product ADMIN_RESOURCE_LABEL='商品' bin/rails admin:register
     HELP
   end
 
-  desc "初始化角色、权限、API 配置（幂等）"
+  desc "初始化角色、权限、标签、API 配置（幂等）"
   task init_data: :environment do
     puts("开始初始化后台基础数据...")
     AdminTaskScript.ensure_initial_data!
@@ -294,6 +512,25 @@ namespace :admin do
       set_password: resolved.fetch(:update_password)
     )
     puts("完成。")
+  rescue ArgumentError => e
+    warn("参数错误：#{e.message}")
+    exit(1)
+  end
+
+  desc "注册后台资源（写入 app/admin/resources.rb，幂等）"
+  task :register, %i[model label icon path priority navigation] => :environment do |_task, args|
+    resolved = AdminTaskScript.resolve_resource_registration_inputs(args: args)
+
+    puts("开始注册后台资源...")
+    result = AdminTaskScript.register_admin_resource!(
+      model_name: resolved.fetch(:model_name),
+      label: resolved.fetch(:label),
+      icon: resolved.fetch(:icon),
+      path: resolved.fetch(:path),
+      priority: resolved.fetch(:priority),
+      navigation: resolved.fetch(:navigation)
+    )
+    puts(result.fetch(:status) == :created ? "完成。" : "已存在，无需变更。")
   rescue ArgumentError => e
     warn("参数错误：#{e.message}")
     exit(1)

@@ -1,0 +1,877 @@
+<% content_for :title, "Zen Admin Base | 使用文档" %>
+
+<% content_for :head do %>
+  <style>
+    :root {
+      --brand: #0094ff;
+      --ink: #1f2937;
+      --ink-soft: #667085;
+      --line: #e5edf6;
+      --surface: #ffffff;
+      --wash: #f5f8fc;
+      --panel: #fbfdff;
+      --code-bg: #0f172a;
+      --code-ink: #dbe7ff;
+      --success: #0ea768;
+      --warning: #fa8c16;
+      --radius: 10px;
+      --shadow: 0 10px 28px rgba(15, 23, 42, 0.07);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      overflow-x: clip;
+    }
+
+    .public-body {
+      margin: 0;
+      color: var(--ink);
+      background: var(--wash);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      letter-spacing: 0;
+      overflow-x: clip;
+    }
+
+    .guide-shell {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .guide-topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 0 clamp(14px, 4vw, 40px);
+      border-bottom: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(10px);
+    }
+
+    .guide-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      color: inherit;
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    .guide-brand span:last-child {
+      overflow-wrap: anywhere;
+    }
+
+    .guide-brand-mark {
+      width: 30px;
+      height: 30px;
+      display: inline-grid;
+      place-items: center;
+      color: #fff;
+      background: var(--brand);
+      border-radius: 8px;
+      box-shadow: 0 6px 16px rgba(0, 148, 255, 0.26);
+    }
+
+    .guide-top-actions {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      min-width: 0;
+      gap: 10px;
+    }
+
+    .guide-link,
+    .guide-button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 34px;
+      border-radius: 8px;
+      padding: 0 12px;
+      font-size: 13px;
+      font-weight: 650;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: transform 160ms ease, box-shadow 160ms ease, background 160ms ease;
+    }
+
+    .guide-link {
+      color: var(--ink);
+      background: #fff;
+      border: 1px solid var(--line);
+    }
+
+    .guide-button {
+      color: #fff;
+      background: var(--brand);
+      box-shadow: 0 6px 14px rgba(0, 148, 255, 0.24);
+    }
+
+    .guide-link:hover,
+    .guide-button:hover {
+      transform: translateY(-1px);
+    }
+
+    .guide-hero {
+      padding: clamp(20px, 4vw, 36px) clamp(14px, 4vw, 40px) 16px;
+    }
+
+    .guide-badge {
+      display: inline-flex;
+      align-items: center;
+      min-height: 24px;
+      border-radius: 999px;
+      padding: 0 10px;
+      color: var(--brand);
+      background: rgba(0, 148, 255, 0.11);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+
+    .guide-hero h1 {
+      margin: 12px 0 8px;
+      font-size: clamp(30px, 4vw, 42px);
+      line-height: 1.12;
+      letter-spacing: 0;
+    }
+
+    .guide-hero p {
+      margin: 0;
+      max-width: 860px;
+      color: var(--ink-soft);
+      font-size: clamp(14px, 1.5vw, 16px);
+      line-height: 1.72;
+    }
+
+    .guide-grid {
+      display: grid;
+      grid-template-columns: minmax(220px, 260px) minmax(0, 1fr);
+      align-items: start;
+      gap: 18px;
+      padding: 0 clamp(14px, 4vw, 40px) 40px;
+      min-width: 0;
+    }
+
+    .guide-toc {
+      position: sticky;
+      top: 78px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--panel);
+      padding: 14px 12px;
+      box-shadow: var(--shadow);
+    }
+
+    .guide-toc strong {
+      display: block;
+      margin: 0 0 8px;
+      font-size: 14px;
+      color: #111827;
+    }
+
+    .guide-toc a {
+      display: block;
+      padding: 7px 9px;
+      border-radius: 8px;
+      color: var(--ink-soft);
+      text-decoration: none;
+      font-size: 13px;
+      line-height: 1.45;
+      border: 1px solid transparent;
+      transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+    }
+
+    .guide-toc a:hover {
+      color: var(--ink);
+      border-color: #d6e8fb;
+      background: rgba(0, 148, 255, 0.08);
+    }
+
+    .guide-toc a.is-active {
+      color: var(--brand);
+      border-color: #cce5ff;
+      background: rgba(0, 148, 255, 0.1);
+    }
+
+    .guide-main {
+      display: grid;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .guide-card {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--surface);
+      box-shadow: var(--shadow);
+      padding: clamp(16px, 3vw, 24px);
+      min-width: 0;
+    }
+
+    .guide-card h2 {
+      margin: 0 0 10px;
+      font-size: clamp(20px, 2.1vw, 28px);
+      line-height: 1.2;
+      letter-spacing: 0;
+      color: #111827;
+    }
+
+    .guide-card h3 {
+      margin: 18px 0 8px;
+      font-size: 16px;
+      line-height: 1.35;
+      letter-spacing: 0;
+      color: #25354b;
+    }
+
+    .guide-card p {
+      margin: 0 0 10px;
+      color: var(--ink-soft);
+      font-size: 14px;
+      line-height: 1.74;
+    }
+
+    .guide-card ul,
+    .guide-card ol {
+      margin: 8px 0 14px 20px;
+      color: var(--ink-soft);
+      font-size: 14px;
+      line-height: 1.68;
+    }
+
+    .guide-card li {
+      margin-bottom: 5px;
+    }
+
+    .guide-code {
+      margin: 12px 0 16px;
+      overflow: hidden;
+      border-radius: 12px;
+      border: 1px solid #223252;
+      background: var(--code-bg);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+
+    .guide-code-toolbar {
+      height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 10px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.3);
+      background: #111a2d;
+    }
+
+    .guide-code-lang {
+      color: #9cc8ff;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+      text-transform: uppercase;
+    }
+
+    .guide-code-copy {
+      min-height: 24px;
+      border: 1px solid rgba(148, 163, 184, 0.45);
+      border-radius: 6px;
+      padding: 0 8px;
+      color: #dbe7ff;
+      background: rgba(15, 23, 42, 0.45);
+      font-size: 11px;
+      font-weight: 650;
+      cursor: pointer;
+    }
+
+    .guide-code-copy:hover {
+      background: rgba(30, 41, 59, 0.82);
+    }
+
+    .guide-code pre {
+      margin: 0;
+      padding: 14px 16px;
+      overflow-x: auto;
+      color: var(--code-ink);
+      font-size: 13px;
+      line-height: 1.68;
+      font-family: "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+
+    .guide-code pre code {
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: inherit;
+      font-size: 13px;
+      white-space: pre;
+    }
+
+    .token.keyword,
+    .token.command {
+      color: #7dd3fc;
+    }
+
+    .token.symbol {
+      color: #f9a8d4;
+    }
+
+    .token.number {
+      color: #f59e0b;
+    }
+
+    .token.string {
+      color: #86efac;
+    }
+
+    .token.comment {
+      color: #94a3b8;
+      font-style: italic;
+    }
+
+    .token.attr {
+      color: #a5b4fc;
+    }
+
+    .token.flag {
+      color: #fda4af;
+    }
+
+    .token.url {
+      color: #67e8f9;
+    }
+
+    .token.env {
+      color: #c4b5fd;
+    }
+
+    .guide-table {
+      width: 100%;
+      table-layout: fixed;
+      border-collapse: collapse;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      overflow: hidden;
+      background: #fff;
+      margin-bottom: 14px;
+    }
+
+    .guide-table th,
+    .guide-table td {
+      text-align: left;
+      vertical-align: top;
+      padding: 10px 11px;
+      border-bottom: 1px solid var(--line);
+      font-size: 13px;
+      line-height: 1.58;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+
+    .guide-table th {
+      color: var(--ink);
+      background: #f7fbff;
+      font-weight: 700;
+    }
+
+    .guide-note {
+      margin-top: 10px;
+      border-left: 4px solid var(--warning);
+      border-radius: 8px;
+      background: rgba(250, 140, 22, 0.08);
+      padding: 10px 12px;
+      color: #8b4b00;
+      font-size: 13px;
+      line-height: 1.58;
+    }
+
+    .guide-ok {
+      margin-top: 10px;
+      border-left: 4px solid var(--success);
+      border-radius: 8px;
+      background: rgba(14, 167, 104, 0.08);
+      padding: 10px 12px;
+      color: #0b6f47;
+      font-size: 13px;
+      line-height: 1.58;
+    }
+
+    .guide-footer {
+      padding: 10px clamp(16px, 4vw, 56px) 34px;
+      color: var(--ink-soft);
+      font-size: 13px;
+    }
+
+    .guide-card code,
+    .guide-footer code,
+    .guide-hero code {
+      padding: 1px 6px;
+      border-radius: 6px;
+      border: 1px solid #dce7f4;
+      background: #eef5fd;
+      color: var(--ink);
+      font-size: 0.92em;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+
+    @media (max-width: 980px) {
+      .guide-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .guide-toc {
+        position: static;
+      }
+
+      .guide-topbar {
+        height: auto;
+        min-height: 64px;
+        align-items: flex-start;
+        flex-wrap: wrap;
+        padding-top: 10px;
+        padding-bottom: 10px;
+      }
+
+      .guide-top-actions {
+        width: 100%;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .guide-top-actions {
+        gap: 8px;
+      }
+
+      .guide-link,
+      .guide-button {
+        flex: 1 1 calc(50% - 8px);
+      }
+    }
+
+    @media (max-width: 375px) {
+      .guide-hero {
+        padding-top: 16px;
+      }
+
+      .guide-hero h1 {
+        margin-top: 10px;
+        margin-bottom: 8px;
+        font-size: 26px;
+        line-height: 1.2;
+      }
+
+      .guide-hero p {
+        font-size: 13px;
+        line-height: 1.62;
+      }
+
+      .guide-card {
+        padding: 14px;
+        border-radius: 9px;
+      }
+
+      .guide-card h2 {
+        margin-bottom: 8px;
+        font-size: 19px;
+      }
+
+      .guide-card h3 {
+        margin-top: 14px;
+        margin-bottom: 6px;
+        font-size: 15px;
+      }
+
+      .guide-card p,
+      .guide-card ul,
+      .guide-card ol {
+        font-size: 13px;
+        line-height: 1.62;
+      }
+
+      .guide-card ul,
+      .guide-card ol {
+        margin-left: 18px;
+      }
+
+      .guide-link,
+      .guide-button {
+        flex: 1 1 100%;
+        min-height: 36px;
+        font-size: 12px;
+      }
+
+      .guide-code-toolbar {
+        height: 34px;
+      }
+
+      .guide-code pre {
+        padding: 12px;
+        font-size: 12px;
+        line-height: 1.62;
+      }
+
+      .guide-table th,
+      .guide-table td {
+        padding: 8px 9px;
+        font-size: 12px;
+      }
+
+      .guide-note,
+      .guide-ok {
+        padding: 9px 10px;
+        font-size: 12px;
+      }
+
+      .guide-footer {
+        padding-top: 8px;
+        padding-bottom: 26px;
+        font-size: 12px;
+      }
+    }
+  </style>
+<% end %>
+
+<main class="guide-shell">
+  <nav class="guide-topbar" aria-label="文档导航">
+    <a class="guide-brand" href="/">
+      <span class="guide-brand-mark" aria-hidden="true">Z</span>
+      <span>Zen Admin Base 文档</span>
+    </a>
+
+    <div class="guide-top-actions">
+      <a class="guide-link" href="/api/docs">API Swagger</a>
+      <a class="guide-link" href="/admin/login">后台登录</a>
+      <a class="guide-button" href="/admin">管理后台</a>
+    </div>
+  </nav>
+
+  <section class="guide-hero">
+    <span class="guide-badge">README-DRIVEN GUIDE</span>
+    <h1>从 0 到可二开的后台底座使用手册</h1>
+    <p>
+      这份页面按 <code>README.md</code> 结构重组，目标是让新同学拿到代码后不需要先读实现就能快速启动、接入后台资源、配置 API、扩展权限、完成二次开发。
+    </p>
+  </section>
+
+  <div class="guide-grid">
+    <aside class="guide-toc">
+      <strong>目录</strong>
+      <a href="#quickstart">1. 快速启动</a>
+      <a href="#architecture">2. 路由与目录约定</a>
+      <a href="#admin-commands">3. 管理命令（Rails 版 manage）</a>
+      <a href="#admin-onboarding">4. 后台资源接入（注册/生成器）</a>
+      <a href="#crud-template">5. 通用 CRUD 配置能力</a>
+      <a href="#auth-permission">6. 登录、角色与权限体系</a>
+      <a href="#api-dsl">7. API DSL / JWT / Swagger</a>
+      <a href="#operations">8. 二开落地建议流程</a>
+      <a href="#checklist">9. 自检清单与常见问题</a>
+    </aside>
+
+    <section class="guide-main">
+      <article class="guide-card" id="quickstart">
+        <h2>1. 快速启动</h2>
+        <p>先跑通本地环境，再初始化管理员账号和基础数据。默认主色为 <code>#0094ff</code>，后台在 <code>/admin</code>。</p>
+        <div class="guide-code"><pre>bundle install
+yarn install
+bin/rails db:migrate
+ADMIN_EMAIL=you@example.com ADMIN_USERNAME=admin ADMIN_PASSWORD='your-strong-password' bin/rails admin:bootstrap
+bin/dev</pre></div>
+        <p>默认访问：</p>
+        <ul>
+          <li>公开入口：<code>/</code></li>
+          <li>文档页：<code>/docs</code></li>
+          <li>后台入口：<code>/admin</code></li>
+          <li>后台登录：<code>/admin/login</code></li>
+          <li>API 文档：<code>/api/docs</code></li>
+        </ul>
+        <div class="guide-ok">首次部署推荐直接使用 <code>admin:bootstrap</code>，它等价于初始化数据 + 创建超级管理员。</div>
+      </article>
+
+      <article class="guide-card" id="architecture">
+        <h2>2. 路由与目录约定</h2>
+        <p>这套项目把公开入口、后台和 API 做了明确边界，便于多人并行迭代。</p>
+        <table class="guide-table">
+          <thead>
+            <tr>
+              <th>路径</th>
+              <th>用途</th>
+              <th>技术栈</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>/</code></td>
+              <td>业务入口（宣传页/商城/CMS）</td>
+              <td>Rails ERB（public layout）</td>
+            </tr>
+            <tr>
+              <td><code>/admin/**</code></td>
+              <td>后台管理系统</td>
+              <td>Inertia + React + Ant Design</td>
+            </tr>
+            <tr>
+              <td><code>/api/**</code></td>
+              <td>业务 API</td>
+              <td>Rails Controller + DSL 注册</td>
+            </tr>
+          </tbody>
+        </table>
+        <p>关键目录：</p>
+        <ul>
+          <li><code>app/admin/resources.rb</code>：后台资源注册入口（类似 Django <code>admin.py</code>）</li>
+          <li><code>app/api/resources.rb</code>：API 资源注册 DSL</li>
+          <li><code>app/controllers/admin_resources_controller.rb</code>：后台通用资源控制器</li>
+          <li><code>app/controllers/concerns/admin_crud_resource.rb</code>：通用 CRUD 核心能力</li>
+          <li><code>app/frontend/pages/Crud/Resource.tsx</code>：通用 CRUD 页面模板</li>
+        </ul>
+      </article>
+
+      <article class="guide-card" id="admin-commands">
+        <h2>3. 管理命令（Rails 版 manage）</h2>
+        <p>后台初始化逻辑统一在 <code>lib/tasks/admin.rake</code>，支持幂等执行，适合本地、CI、部署脚本。</p>
+
+        <h3>3.1 查看帮助</h3>
+        <div class="guide-code"><pre>bin/rails admin:help</pre></div>
+
+        <h3>3.2 初始化基础数据（不建管理员）</h3>
+        <div class="guide-code"><pre>bin/rails admin:init_data</pre></div>
+        <p>会初始化角色、权限、标签、默认 API 配置，并同步已注册后台资源的标准权限。</p>
+
+        <h3>3.3 创建或更新超级管理员</h3>
+        <div class="guide-code"><pre>ADMIN_EMAIL=admin@example.com ADMIN_USERNAME=admin ADMIN_PASSWORD='StrongPassword123!' ADMIN_NAME='Admin' bin/rails admin:create_super_admin
+
+# 或参数方式
+bin/rails "admin:create_super_admin[admin@example.com,StrongPassword123!,Admin,admin]"</pre></div>
+
+        <h3>3.4 一键 bootstrap（首次部署推荐）</h3>
+        <div class="guide-code"><pre>ADMIN_EMAIL=admin@example.com ADMIN_USERNAME=admin ADMIN_PASSWORD='StrongPassword123!' bin/rails admin:bootstrap</pre></div>
+
+        <h3>3.5 注册后台资源（幂等）</h3>
+        <div class="guide-code"><pre>bin/rails "admin:register[Product,商品,AppstoreOutlined]"
+ADMIN_RESOURCE_MODEL=Product ADMIN_RESOURCE_LABEL='商品' ADMIN_RESOURCE_ICON='AppstoreOutlined' bin/rails admin:register</pre></div>
+      </article>
+
+      <article class="guide-card" id="admin-onboarding">
+        <h2>4. 后台资源接入（注册/生成器）</h2>
+        <p>推荐流程是：先建模型，再注册资源，再补模型配置。这样可以快速拿到可用后台页面。</p>
+
+        <h3>4.1 方式 A：模型注册（推荐）</h3>
+        <div class="guide-code"><pre># app/admin/resources.rb
+Admin::ResourceRegistry.register(
+  Product,
+  label: "商品",
+  icon: "AppstoreOutlined",
+  priority: 80
+)</pre></div>
+        <p>完成后自动生成：<code>/admin/products</code> 列表、增改删、批量、审计、导入导出、导航入口。</p>
+
+        <h3>4.2 方式 B：Rails 生成器</h3>
+        <div class="guide-code"><pre>bin/rails g admin:resource Product --label=商品 --icon=ShoppingOutlined --path=products --priority=80
+bin/rails admin:init_data</pre></div>
+        <p>生成器会写入注册文件，第二条命令会补齐该资源的标准权限。</p>
+
+        <h3>4.3 API 资源生成器</h3>
+        <div class="guide-code"><pre>bin/rails g api:resource Product \
+  --version=v1 \
+  --path=products \
+  --name=商品 \
+  --only index show create update destroy \
+  --permit name sku price enabled \
+  --search name sku \
+  --filter enabled:boolean created_at:date_range \
+  --sort id created_at \
+  --default-sort=created_at:desc</pre></div>
+      </article>
+
+      <article class="guide-card" id="crud-template">
+        <h2>5. 通用 CRUD 配置能力</h2>
+        <p>核心目标是让你在模型里声明配置，而不是为每个资源重复写 Controller + 前端页面。</p>
+
+        <h3>5.1 标准配置入口</h3>
+        <div class="guide-code"><pre>class Product &lt; ApplicationRecord
+  include AdminCrudConfigurable
+
+  configure_admin_crud(
+    search: { fields: %i[name sku], placeholder: "搜索名称或 SKU" },
+    filter_fields: [{ key: :status, type: :select }, { key: :created_at, type: :date_range }],
+    sort_fields: [{ key: :name }, { key: :created_at }],
+    default_sort: { key: :created_at, direction: :desc },
+    table: { list_editable: [:enabled] },
+    pagination: { default_per_page: 20, per_page_options: [10, 20, 50, 100], max_per_page: 200 },
+    bulk_actions: [{ key: :destroy, label: "批量删除", kind: :destroy }],
+    import: { enabled: true },
+    export: { enabled: true },
+    audit: { enabled: true, limit: 80 },
+    soft_delete: { enabled: true }
+  )
+end</pre></div>
+
+        <h3>5.2 Django 风格别名 DSL</h3>
+        <div class="guide-code"><pre>configure_django_admin(
+  list_display: %i[name sku status enabled created_at],
+  list_editable: %i[enabled],
+  search_fields: %i[name sku],
+  list_filter: [:status, { key: :created_at, type: :date_range }],
+  ordering: ["-created_at"],
+  readonly_fields: %i[sku],
+  prepopulated_fields: { sku: { fields: %i[name], separator: "-" } },
+  fieldsets: [
+    ["基础信息", { fields: %i[name sku status enabled], columns: 2 }],
+    ["详情", { fields: %i[description], columns: 1 }]
+  ]
+)</pre></div>
+
+        <h3>5.3 关联配置：inline / 远程搜索</h3>
+        <div class="guide-code"><pre>form: {
+  inlines: [
+    {
+      association: :api_endpoint_tags,
+      fields: [
+        {
+          key: :tag_id,
+          type: :select,
+          relation: {
+            model: "Tag",
+            label_method: :name,
+            value_method: :id,
+            remote_search: true,
+            search_fields: %i[name key description],
+            limit: 20
+          }
+        }
+      ]
+    }
+  ]
+}</pre></div>
+
+        <h3>5.4 CSV 导入</h3>
+        <div class="guide-code"><pre>import: {
+  enabled: true,
+  max_rows: 1000,
+  columns: [
+    { key: :name, label: "名称" },
+    { key: :key, label: "标识" },
+    { key: :description, label: "描述" }
+  ]
+}</pre></div>
+        <p>表头既支持字段名（如 <code>name</code>）也支持显示名（如 <code>名称</code>）。</p>
+      </article>
+
+      <article class="guide-card" id="auth-permission">
+        <h2>6. 登录、角色与权限体系</h2>
+        <p>认证不依赖 Devise，授权走 Pundit。角色承担 Django Group 的职责。</p>
+        <ul>
+          <li>登录字段：<code>login</code>（用户名或邮箱）</li>
+          <li>后台登录：<code>/admin/login</code></li>
+          <li>权限键格式：<code>resource.action</code>，例如 <code>tags.read</code></li>
+          <li>默认角色：<code>super_admin</code> / <code>admin</code> / <code>readonly</code></li>
+        </ul>
+        <p>关系模型：</p>
+        <ul>
+          <li><code>User has_many Roles</code></li>
+          <li><code>Role has_many Permissions</code></li>
+          <li><code>Pundit</code> 根据当前用户的权限集合做策略判断</li>
+        </ul>
+        <div class="guide-note">如果新增资源后出现“看得到菜单但无权限”，先执行 <code>bin/rails admin:init_data</code> 同步资源权限。</div>
+      </article>
+
+      <article class="guide-card" id="api-dsl">
+        <h2>7. API DSL / JWT / Swagger</h2>
+        <h3>7.1 API 资源 DSL</h3>
+        <div class="guide-code"><pre>Api::ResourceRegistry.register(
+  User,
+  version: :v1,
+  path: "users",
+  only: %i[index show],
+  auth: :jwt,
+  permit: %i[name username email active],
+  search_fields: %i[name username email],
+  filter_fields: [{ key: :active, type: :boolean }, { key: :created_at, type: :date_range }],
+  sort_fields: %i[id name username created_at],
+  default_sort: { key: :name, direction: :asc },
+  pagination: { default_per_page: 20, max_per_page: 100 },
+  audit: true
+)</pre></div>
+
+        <h3>7.2 文档地址</h3>
+        <ul>
+          <li><code>GET /api/docs</code>：Swagger UI</li>
+          <li><code>GET /api/docs/openapi.json</code>：OpenAPI 3.1</li>
+        </ul>
+
+        <h3>7.3 JWT 登录与刷新</h3>
+        <div class="guide-code"><pre>curl -X POST http://localhost:3000/api/v1/auth/login \
+  -d "login=admin" \
+  -d "password=StrongPassword123!"
+
+curl -X POST http://localhost:3000/api/v1/auth/refresh \
+  -H "Content-Type: application/json" \
+  -d '{"refreshToken":"&lt;refresh-token&gt;"}'
+
+curl -X DELETE http://localhost:3000/api/v1/auth/logout \
+  -H "Content-Type: application/json" \
+  -d '{"refreshToken":"&lt;refresh-token&gt;"}'</pre></div>
+
+        <h3>7.4 API 错误响应统一格式</h3>
+        <div class="guide-code"><pre>{
+  "error": "validation_failed",
+  "code": "validation_failed",
+  "message": "请求参数校验失败",
+  "requestId": "a1b2c3d4-...",
+  "timestamp": "2026-05-20T10:00:00+08:00",
+  "details": { "messages": ["Name can't be blank"] }
+}</pre></div>
+      </article>
+
+      <article class="guide-card" id="operations">
+        <h2>8. 二开落地建议流程</h2>
+        <ol>
+          <li>建模型和迁移：先明确字段、索引、软删除策略。</li>
+          <li>注册后台资源：`app/admin/resources.rb` 或 `admin:resource` 生成器。</li>
+          <li>声明 CRUD 配置：搜索、过滤、排序、字段布局、批量动作、导入导出。</li>
+          <li>同步权限：运行 `admin:init_data`，给角色分配新资源权限。</li>
+          <li>如果需要外部接口：在 `app/api/resources.rb` 注册 API 资源。</li>
+          <li>走回归检查：测试 + 类型检查 + Zeitwerk。</li>
+        </ol>
+        <div class="guide-code"><pre>PARALLEL_WORKERS=1 bin/rails test
+yarn run check
+bin/rails zeitwerk:check</pre></div>
+      </article>
+
+      <article class="guide-card" id="checklist">
+        <h2>9. 自检清单与常见问题</h2>
+        <h3>9.1 上线前检查</h3>
+        <ul>
+          <li>管理员是否已创建，并可用用户名/邮箱登录后台。</li>
+          <li>新增资源是否出现在左侧导航，是否有 `read/create/update/destroy` 权限。</li>
+          <li>CRUD 页面筛选、排序、分页、批量操作是否符合业务预期。</li>
+          <li>API 文档是否能在 <code>/api/docs</code> 看到新资源。</li>
+          <li>JWT 登录、刷新、登出是否都可用。</li>
+          <li>审计日志是否覆盖关键操作（创建/更新/删除/批量/导入）。</li>
+        </ul>
+
+        <h3>9.2 常见问题</h3>
+        <p><strong>Q: 新模型加了，但后台没有入口？</strong><br> A: 检查是否已注册 <code>app/admin/resources.rb</code>，然后刷新服务。</p>
+        <p><strong>Q: 能看到入口但操作被拒绝？</strong><br> A: 先执行 <code>admin:init_data</code> 同步权限，再检查角色是否绑定权限。</p>
+        <p><strong>Q: CSV 导入失败？</strong><br> A: 先核对表头与字段/label 映射，再看模型校验信息。</p>
+        <div class="guide-ok">文档页和 README 一致：建议每次能力升级后同步更新这两处，避免认知偏差。</div>
+      </article>
+    </section>
+  </div>
+
+  <footer class="guide-footer">
+    文档入口：<code>/docs</code> ｜ 后台入口：<code>/admin</code> ｜ API 文档：<code>/api/docs</code>
+  </footer>
+</main>

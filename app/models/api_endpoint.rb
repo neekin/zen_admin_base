@@ -3,6 +3,10 @@ class ApiEndpoint < ApplicationRecord
 
   HTTP_METHODS = %w[GET POST PUT PATCH DELETE].freeze
 
+  has_many :api_endpoint_tags, dependent: :destroy, inverse_of: :api_endpoint
+  has_many :tags, through: :api_endpoint_tags
+  accepts_nested_attributes_for :api_endpoint_tags, allow_destroy: true
+
   before_validation :normalize_endpoint
 
   validates :name, :path, :http_method, presence: true
@@ -21,6 +25,9 @@ class ApiEndpoint < ApplicationRecord
       create: "API 配置已创建",
       update: "API 配置已更新",
       destroy: "API 配置已删除"
+    },
+    soft_delete: {
+      enabled: true
     },
     search: {
       fields: %i[name path description],
@@ -57,6 +64,16 @@ class ApiEndpoint < ApplicationRecord
         success_message: "批量删除完成"
       }
     ],
+    admin_actions: [
+      {
+        key: :mark_internal,
+        label: "标记内部接口",
+        kind: :custom,
+        handler: :admin_mark_internal!,
+        permission: :update,
+        success_message: "已标记为内部接口"
+      }
+    ],
     export: {
       enabled: true,
       filename: "api_endpoints.csv",
@@ -65,6 +82,7 @@ class ApiEndpoint < ApplicationRecord
         { key: :name, label: "名称" },
         { key: :path, label: "路径" },
         { key: :http_method, label: "HTTP 方法" },
+        { key: :tag_labels, label: "标签" },
         { key: :enabled, label: "启用" },
         { key: :description, label: "描述" },
         { key: :created_at, label: "创建时间" }
@@ -105,12 +123,36 @@ class ApiEndpoint < ApplicationRecord
         { key: :name, label: "名称" },
         { key: :path, label: "路径" },
         { key: :http_method, label: "HTTP 方法", width: 120 },
+        { key: :tag_labels, label: "标签", virtual: true, width: 220 },
         { key: :enabled, label: "状态", width: 100, editable: true },
         { key: :description, label: "描述" },
         { key: :created_at, label: "创建时间", width: 190 }
       ]
     },
     form: {
+      layout: {
+        type: :tabs,
+        sections: [
+          {
+            key: :base,
+            title: "基础信息",
+            columns: 2,
+            fields: %i[name path http_method enabled]
+          },
+          {
+            key: :description,
+            title: "说明",
+            columns: 1,
+            fields: %i[description]
+          },
+          {
+            key: :tags,
+            title: "标签",
+            columns: 1,
+            inlines: %i[api_endpoint_tags_attributes]
+          }
+        ]
+      },
       fields: [
         {
           key: :name,
@@ -137,11 +179,55 @@ class ApiEndpoint < ApplicationRecord
           help_text: "生产环境建议使用最小授权原则。"
         },
         { key: :enabled, label: "启用", type: :boolean, required: false, help_text: "停用后该接口在管理列表中保留记录。" },
-        { key: :description, label: "描述", type: :textarea, required: false, help_text: "可记录鉴权、限流、调用方等说明。" }
+        { key: :description, label: "描述", type: :textarea, required: false, span: 1, help_text: "可记录鉴权、限流、调用方等说明。" }
+      ],
+      inlines: [
+        {
+          association: :api_endpoint_tags,
+          label: "标签关联",
+          item_label: "标签",
+          add_label: "添加标签",
+          allow_destroy: true,
+          fields: [
+            {
+              key: :tag_id,
+              label: "标签",
+              type: :select,
+              required: true,
+              relation: {
+                model: "Tag",
+                label_method: :name,
+                value_method: :id,
+                order: :name,
+                remote_search: true,
+                search_fields: %i[name key description],
+                limit: 20
+              }
+            }
+          ]
+        }
       ]
     },
-    permit_fields: %i[name path http_method description enabled]
+    permit_fields: [ :name, :path, :http_method, :description, :enabled, { tag_ids: [] }, { api_endpoint_tags_attributes: %i[id tag_id _destroy] } ]
   )
+
+  def tag_labels
+    tags.order(:name).pluck(:name).join(" / ")
+  end
+
+  def self.admin_mark_internal!(records:, **)
+    tag = Tag.find_or_create_by!(key: "internal") do |item|
+      item.name = "内部"
+      item.color = "#fa8c16"
+      item.description = "仅内部系统调用接口"
+    end
+
+    records.each do |endpoint|
+      endpoint.tags << tag unless endpoint.tags.exists?(tag.id)
+    end
+
+    { count: records.size, message: "已标记内部接口（#{records.size} 条）" }
+  end
 
   private
 

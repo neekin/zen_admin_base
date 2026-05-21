@@ -1,11 +1,14 @@
 import {
   ApiOutlined,
+  AppstoreOutlined,
   DashboardOutlined,
   KeyOutlined,
   SafetyCertificateOutlined,
+  TagsOutlined,
   TeamOutlined,
 } from '@ant-design/icons'
 import type { ReactNode } from 'react'
+import type { RegisteredAdminResource } from '../types/app'
 
 export type AdminNavigationItem = {
   key: string
@@ -17,19 +20,41 @@ export type AdminNavigationItem = {
   activePaths?: string[]
 }
 
-export const defaultAdminNavigation: AdminNavigationItem[] = [
+const fixedAdminNavigation: AdminNavigationItem[] = [
   { key: '/admin', label: '工作台', href: '/admin', icon: <DashboardOutlined />, permission: null, exact: true },
   { key: '/admin/users', label: '用户', href: '/admin/users', icon: <TeamOutlined />, permission: 'users.read' },
-  { key: '/admin/roles', label: '角色', href: '/admin/roles', icon: <SafetyCertificateOutlined />, permission: 'roles.read' },
-  { key: '/admin/permissions', label: '权限', href: '/admin/permissions', icon: <KeyOutlined />, permission: 'permissions.read' },
-  {
-    key: '/admin/api-endpoints',
-    label: 'API',
-    href: '/admin/api-endpoints',
-    icon: <ApiOutlined />,
-    permission: 'api_endpoints.read',
-  },
 ]
+
+const registeredIconMap: Record<string, ReactNode> = {
+  ApiOutlined: <ApiOutlined />,
+  SafetyCertificateOutlined: <SafetyCertificateOutlined />,
+  KeyOutlined: <KeyOutlined />,
+  TagsOutlined: <TagsOutlined />,
+  TeamOutlined: <TeamOutlined />,
+  DashboardOutlined: <DashboardOutlined />,
+}
+
+function resolveRegisteredIcon(icon?: string) {
+  if (!icon) return <AppstoreOutlined />
+  return registeredIconMap[icon] || <AppstoreOutlined />
+}
+
+export const buildAdminNavigation = (registeredResources: RegisteredAdminResource[] = []): AdminNavigationItem[] => {
+  const fixedPaths = new Set(fixedAdminNavigation.map((item) => item.href))
+  const dynamicItems: AdminNavigationItem[] = registeredResources
+    .filter((item) => item.href?.startsWith('/admin/') && !fixedPaths.has(item.href))
+    .map((item) => ({
+      key: item.href,
+      label: item.label,
+      href: item.href,
+      icon: resolveRegisteredIcon(item.icon),
+      permission: item.permission || null,
+    }))
+
+  return [ ...fixedAdminNavigation, ...dynamicItems ]
+}
+
+export const defaultAdminNavigation: AdminNavigationItem[] = buildAdminNavigation()
 
 const isNavItemActive = (item: AdminNavigationItem, pathname: string) => {
   const paths = item.activePaths?.length ? item.activePaths : [item.href]

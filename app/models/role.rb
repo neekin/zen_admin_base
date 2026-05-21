@@ -44,6 +44,23 @@ class Role < ApplicationRecord
       ]
     },
     form: {
+      layout: {
+        type: :tabs,
+        sections: [
+          {
+            key: :base,
+            title: "基础信息",
+            columns: 2,
+            fields: %i[name key description]
+          },
+          {
+            key: :permissions,
+            title: "权限矩阵",
+            columns: 1,
+            fields: %i[permission_ids]
+          }
+        ]
+      },
       fields: [
         { key: :name, label: "名称", required: true, placeholder: "例如：运营管理员", help_text: "用于后台展示，可中文。" },
         {
@@ -57,8 +74,8 @@ class Role < ApplicationRecord
         { key: :description, label: "描述", type: :textarea, required: false },
         {
           key: :permission_ids,
-          label: "关联权限",
-          type: :inline,
+          label: "权限矩阵",
+          type: :permission_matrix,
           multiple: true,
           relation: {
             model: "Permission",

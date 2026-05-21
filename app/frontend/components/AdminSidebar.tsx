@@ -53,7 +53,7 @@ export default function AdminSidebar({
       collapsed={collapsed}
       collapsible
       onCollapse={onCollapse}
-      width={236}
+      width={248}
     >
       <div className="admin-brand">
         <div className="admin-brand-mark">{brandMark}</div>

@@ -26,7 +26,7 @@ module ZenAdminBase
     # Please, add to the `ignore` list any other `lib` subdirectories that do
     # not contain `.rb` files, or that should not be reloaded or eager loaded.
     # Common ones are `templates`, `generators`, or `middleware`, for example.
-    config.autoload_lib(ignore: %w[assets tasks])
+    config.autoload_lib(ignore: %w[assets tasks generators])
 
     # Configuration for the application, engines, and railties goes here.
     #
@@ -35,6 +35,15 @@ module ZenAdminBase
     #
     # config.time_zone = "Central Time (US & Canada)"
     # config.eager_load_paths << Rails.root.join("extras")
+    config.x.api_docs_force_production = false
+    initializer "zen_admin_base.ignore_dsl_registration_files", before: :set_autoload_paths do |app|
+      %w[app/admin app/api].each do |path|
+        ignored_path = app.root.join(path).to_s
+        app.config.autoload_paths.delete(ignored_path)
+        app.config.eager_load_paths.delete(ignored_path)
+        Rails.autoloaders.main.ignore(ignored_path)
+      end
+    end
 
     config.exceptions_app = routes
   end
